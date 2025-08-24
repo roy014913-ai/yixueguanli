@@ -1,0 +1,11 @@
+.env
+node_modules/
+clinic.db
+*.log
+tmp/
+.DS_Store
+.vscode/
+*.sqlite
+*.sqlite-journal
+package-lock.json
+yarn.lock

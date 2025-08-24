@@ -1,0 +1,63 @@
+[
+  {
+    "name": "桂枝汤",
+    "source": "《伤寒论》",
+    "composition": [
+      {"herb": "桂枝", "dosage": 9, "unit": "g"},
+      {"herb": "白芍", "dosage": 9, "unit": "g"},
+      {"herb": "甘草", "dosage": 6, "unit": "g"},
+      {"herb": "生姜", "dosage": 9, "unit": "g"},
+      {"herb": "大枣", "dosage": 12, "unit": "g"}
+    ],
+    "analysis": "本方为治疗外感风寒表虚证的基础方。桂枝为君，助阳化气，解肌发表。芍药为臣，益阴敛营。桂芍等量合用，调和营卫。姜枣为佐，健脾和胃。甘草为使，调和诸药。"
+  },
+  {
+    "name": "四物汤",
+    "source": "《仙授理伤续断秘方》",
+    "composition": [
+      {"herb": "熟地黄", "dosage": 12, "unit": "g"},
+      {"herb": "当归", "dosage": 10, "unit": "g"},
+      {"herb": "白芍", "dosage": 12, "unit": "g"},
+      {"herb": "川芎", "dosage": 8, "unit": "g"}
+    ],
+    "analysis": "本方是补血调经的基础方。熟地为君，滋阴养血。当归为臣，补血和血。白芍为佐，养血柔肝。川芎为使，活血行气。四药合用，补而不滞，滋而不腻，温而不燥，是妇科最常用的方剂之一。"
+  },
+  {
+    "name": "麻黄汤",
+    "source": "《伤寒论》",
+    "composition": [
+      {"herb": "麻黄", "dosage": 9, "unit": "g"},
+      {"herb": "桂枝", "dosage": 6, "unit": "g"},
+      {"herb": "杏仁", "dosage": 9, "unit": "g"},
+      {"herb": "甘草", "dosage": 3, "unit": "g"}
+    ],
+    "analysis": "本方为辛温解表的代表方。麻黄为君，发汗解表，宣肺平喘。桂枝为臣，解肌发表，温通经脉。杏仁为佐，降利肺气，止咳平喘。甘草为使，调和诸药。"
+  },
+  {
+    "name": "银翘散",
+    "source": "《温病条辨》",
+    "composition": [
+      {"herb": "金银花", "dosage": 15, "unit": "g"},
+      {"herb": "连翘", "dosage": 15, "unit": "g"},
+      {"herb": "薄荷", "dosage": 6, "unit": "g"},
+      {"herb": "荆芥", "dosage": 6, "unit": "g"},
+      {"herb": "淡豆豉", "dosage": 6, "unit": "g"},
+      {"herb": "牛蒡子", "dosage": 9, "unit": "g"},
+      {"herb": "桔梗", "dosage": 6, "unit": "g"},
+      {"herb": "甘草", "dosage": 3, "unit": "g"},
+      {"herb": "芦根", "dosage": 15, "unit": "g"}
+    ],
+    "analysis": "本方为辛凉解表的代表方。金银花、连翘为君，疏散风热，清热解毒。薄荷、荆芥、淡豆豉为臣，透邪外出。牛蒡子、桔梗为佐，宣肺止咳，利咽散结。甘草为使，调和诸药，兼以解毒。芦根清热生津。"
+  },
+  {
+    "name": "白虎汤",
+    "source": "《伤寒论》",
+    "composition": [
+      {"herb": "石膏", "dosage": 30, "unit": "g"},
+      {"herb": "知母", "dosage": 12, "unit": "g"},
+      {"herb": "甘草", "dosage": 6, "unit": "g"},
+      {"herb": "粳米", "dosage": 15, "unit": "g"}
+    ],
+    "analysis": "本方为清气分热的代表方。石膏为君，清热泻火，除烦止渴。知母为臣，清热滋阴。甘草、粳米为佐使，益胃生津，防止石膏、知母大寒伤胃。"
+  }
+]

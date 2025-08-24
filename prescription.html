@@ -1,0 +1,1447 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>诊所管理系统 - 处方开具页</title>
+    <style>
+        :root {
+            --primary-color: #165DFF;
+            --primary-light: #E8F3FF;
+            --bg-color: #F2F3F5;
+            --card-bg: #FFFFFF;
+            --text-primary: #1D2129;
+            --text-secondary: #4E5969;
+            --border-color: #E5E6EB;
+            --success-color: #00B42A;
+            --warning-color: #FF7D00;
+            --danger-color: #F53F3F;
+            --font-main: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+        }
+
+        /* Tab样式 */
+        .tabs {
+            display: flex;
+            border-bottom: 1px solid var(--border-color);
+            margin-bottom: 20px;
+        }
+
+        .tab {
+            padding: 10px 20px;
+            cursor: pointer;
+            font-size: 14px;
+            color: var(--text-secondary);
+            border-bottom: 2px solid transparent;
+            transition: all 0.3s;
+        }
+
+        .tab.active {
+            color: var(--primary-color);
+            border-bottom: 2px solid var(--primary-color);
+            font-weight: 500;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        /* 自动补全样式 */
+        .autocomplete {
+            position: relative;
+        }
+
+        .autocomplete-items {
+            position: absolute;
+            border: 1px solid var(--border-color);
+            border-top: none;
+            z-index: 99;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background-color: var(--card-bg);
+            max-height: 200px;
+            overflow-y: auto;
+            display: none;
+        }
+
+        .autocomplete-items.active {
+            display: block;
+        }
+
+        .autocomplete-items div {
+            padding: 10px;
+            cursor: pointer;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .autocomplete-items div:hover {
+            background-color: var(--primary-light);
+        }
+
+        /* 提示框样式 */
+        .tooltip {
+            position: relative;
+            display: inline-block;
+            border-bottom: 1px dotted var(--primary-color);
+            cursor: help;
+        }
+
+        .tooltip .tooltip-text {
+            visibility: hidden;
+            width: 300px;
+            background-color: #333;
+            color: #fff;
+            text-align: left;
+            border-radius: 6px;
+            padding: 10px;
+            position: absolute;
+            z-index: 1;
+            bottom: 125%;
+            left: 50%;
+            margin-left: -150px;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .tooltip:hover .tooltip-text {
+            visibility: visible;
+            opacity: 1;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: var(--font-main);
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            line-height: 1.6;
+        }
+
+        .container {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* 侧边栏样式 */
+        .sidebar {
+            width: 240px;
+            background-color: var(--card-bg);
+            border-right: 1px solid var(--border-color);
+            padding: 20px 0;
+            transition: all 0.3s ease;
+        }
+
+        .sidebar-logo {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0 20px 20px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .sidebar-logo img {
+            height: 40px;
+            margin-right: 10px;
+        }
+
+        .sidebar-logo h1 {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--primary-color);
+        }
+
+        .sidebar-menu {
+            margin-top: 20px;
+        }
+
+        .menu-item {
+            padding: 12px 20px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            color: var(--text-secondary);
+        }
+
+        .menu-item.active {
+            background-color: rgba(22, 93, 255, 0.1);
+            color: var(--primary-color);
+            border-left: 3px solid var(--primary-color);
+        }
+
+        .menu-item:hover:not(.active) {
+            background-color: rgba(0, 0, 0, 0.02);
+        }
+
+        .menu-item i {
+            margin-right: 10px;
+            font-size: 16px;
+        }
+
+        /* 主内容区样式 */
+        .main-content {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .header-title {
+            font-size: 24px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+        }
+
+        .user-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background-color: var(--primary-color);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-left: 16px;
+            font-weight: 600;
+        }
+
+        /* 卡片样式 */
+        .card {
+            background-color: var(--card-bg);
+            border-radius: 8px;
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.04);
+            padding: 24px;
+            margin-bottom: 24px;
+        }
+
+        .card-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+        }
+
+        .card-title i {
+            margin-right: 8px;
+            color: var(--primary-color);
+        }
+
+        /* 表单样式 */
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-row {
+            display: flex;
+            margin-bottom: 20px;
+            gap: 20px;
+        }
+
+        .form-col {
+            flex: 1;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: var(--text-primary);
+        }
+
+        input,
+        select,
+        textarea {
+            width: 100%;
+            padding: 10px 14px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            font-size: 14px;
+            transition: all 0.2s ease;
+        }
+
+        input:focus,
+        select:focus,
+        textarea:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 2px rgba(22, 93, 255, 0.1);
+        }
+
+        textarea {
+            min-height: 80px;
+            resize: vertical;
+        }
+
+        /* 按钮样式 */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 10px 16px;
+            border-radius: 4px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border: none;
+        }
+
+        .btn-primary {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background-color: #0E4BBF;
+        }
+
+        .btn-success {
+            background-color: var(--success-color);
+            color: white;
+        }
+
+        .btn-success:hover {
+            background-color: #008A20;
+        }
+
+        .btn-warning {
+            background-color: var(--warning-color);
+            color: white;
+        }
+
+        .btn-warning:hover {
+            background-color: #E57000;
+        }
+
+        .btn-danger {
+            background-color: var(--danger-color);
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background-color: #D03030;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 10px;
+        }
+
+        /* 表格样式 */
+        .table-container {
+            overflow-x: auto;
+            margin-bottom: 20px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th,
+        td {
+            padding: 12px 16px;
+            text-align: left;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        th {
+            background-color: rgba(0, 0, 0, 0.02);
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        tr:hover {
+            background-color: rgba(0, 0, 0, 0.01);
+        }
+
+        /* 药品列表样式 */
+        .medicine-list {
+            margin-top: 20px;
+        }
+
+        .medicine-item {
+            padding: 16px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            margin-bottom: 12px;
+            background-color: white;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .medicine-info {
+            flex: 1;
+        }
+
+        .medicine-name {
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .medicine-desc {
+            color: var(--text-secondary);
+            font-size: 14px;
+        }
+
+        .medicine-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .add-medicine-btn {
+            margin-top: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .add-medicine-btn i {
+            margin-right: 6px;
+        }
+
+        /* 处方信息区域 */
+        .prescription-info {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid var(--border-color);
+        }
+
+        .doctor-info,
+        .prescription-date {
+            text-align: right;
+        }
+
+        .doctor-name {
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .doctor-title,
+        .date-value {
+            color: var(--text-secondary);
+            font-size: 14px;
+        }
+    </style>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="container">
+        <!-- 侧边栏 -->
+        <aside class="sidebar">
+            <div class="sidebar-logo">
+                <i class="fas fa-clinic-medical" style="font-size: 24px; color: var(--primary-color);"></i>
+                <h1>诊所管理系统</h1>
+            </div>
+            <div class="sidebar-menu">
+                <div class="menu-item">
+                    <i class="fas fa-tachometer-alt"></i>
+                    <span>工作台</span>
+                </div>
+                <div class="menu-item">
+                    <i class="fas fa-user-injured"></i>
+                    <span>患者管理</span>
+                </div>
+                <div class="menu-item">
+                    <i class="fas fa-notes-medical"></i>
+                    <span>病历管理</span>
+                </div>
+                <div class="menu-item active">
+                    <i class="fas fa-prescription-bottle-alt"></i>
+                    <span>处方开具</span>
+                </div>
+                <div class="menu-item">
+                    <i class="fas fa-pills"></i>
+                    <span>药品管理</span>
+                </div>
+                <div class="menu-item">
+                    <i class="fas fa-calendar-alt"></i>
+                    <span>预约管理</span>
+                </div>
+                <div class="menu-item">
+                    <i class="fas fa-cash-register"></i>
+                    <span>收费管理</span>
+                </div>
+                <div class="menu-item">
+                    <i class="fas fa-chart-line"></i>
+                    <span>统计分析</span>
+                </div>
+                <div class="menu-item">
+                    <i class="fas fa-cog"></i>
+                    <span>系统设置</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- 主内容区 -->
+        <main class="main-content">
+            <div class="header">
+                <h2 class="header-title">处方开具</h2>
+                <div class="user-info">
+                    <div class="user-avatar">王</div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3 class="card-title"><i class="fas fa-user-injured"></i> 患者信息</h3>
+                <div class="form-row">
+                    <div class="form-col">
+                        <div class="form-group">
+                            <label for="patient-name">患者姓名</label>
+                            <input type="text" id="patient-name" value="张三" readonly>
+                        </div>
+                    </div>
+                    <div class="form-col">
+                        <div class="form-group">
+                            <label for="patient-id">患者ID</label>
+                            <input type="text" id="patient-id" value="P20230001" readonly>
+                        </div>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-col">
+                        <div class="form-group">
+                            <label for="patient-age">年龄</label>
+                            <input type="text" id="patient-age" value="35岁" readonly>
+                        </div>
+                    </div>
+                    <div class="form-col">
+                        <div class="form-group">
+                            <label for="patient-gender">性别</label>
+                            <input type="text" id="patient-gender" value="男" readonly>
+                        </div>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-col">
+                        <div class="form-group">
+                            <label for="patient-phone">联系电话</label>
+                            <input type="text" id="patient-phone" value="13800138000" readonly>
+                        </div>
+                    </div>
+                    <div class="form-col">
+                        <div class="form-group">
+                            <label for="patient-address">地址</label>
+                            <input type="text" id="patient-address" value="北京市海淀区" readonly>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3 class="card-title"><i class="fas fa-diagnoses"></i> 诊断信息</h3>
+                <div class="form-group">
+                    <label for="diagnosis">诊断结果</label>
+                    <textarea id="diagnosis" placeholder="请输入诊断结果">上呼吸道感染</textarea>
+                </div>
+                <div class="form-group">
+                    <label for="symptoms">症状描述</label>
+                    <textarea id="symptoms" placeholder="请输入症状描述">发热、咳嗽、咽痛2天，体温38.5℃，咽部红肿，扁桃体Ⅰ度肿大。</textarea>
+                </div>
+                <div class="form-group">
+                    <label for="advice">医嘱</label>
+                    <textarea id="advice" placeholder="请输入医嘱">1. 注意休息，多喝水；
+2. 避免辛辣刺激食物；
+3. 服药期间避免饮酒；
+4. 如症状加重请及时复诊。</textarea>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3 class="card-title"><i class="fas fa-prescription-bottle-alt"></i> 处方开具</h3>
+                <div class="tabs">
+                    <div class="tab active" data-tab="chinese">中药处方</div>
+                    <div class="tab" data-tab="western">西药处方</div>
+                </div>
+
+                <!-- 中药处方Tab -->
+                <div class="tab-content active" id="chinese">
+                    <div class="form-row">
+                        <div class="form-col" style="flex: 2;">
+                            <div class="form-group">
+                                <label for="formula-name">方剂名称</label>
+                                <div class="autocomplete">
+                                    <input type="text" id="formula-name" class="form-control" placeholder="输入方剂名称...">
+                                    <div id="formula-autocomplete" class="autocomplete-items"></div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-col">
+                            <div class="form-group">
+                                <label for="dose-count">剂数</label>
+                                <input type="number" id="dose-count" class="form-control" value="7" min="1">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="table-container">
+                        <table id="chinese-medicine-table">
+                            <thead>
+                                <tr>
+                                    <th>药材名称</th>
+                                    <th>剂量（克）</th>
+                                    <th>每剂总量（克）</th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="chinese-medicine-body">
+                                <!-- 动态生成的药材行将在这里显示 -->
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div style="margin: 16px 0;">
+                        <button class="btn btn-primary" id="add-herb-btn"><i class="fas fa-plus"></i> 添加药材</button>
+                        <button class="btn btn-success" id="save-as-template-btn"><i class="fas fa-save"></i> 保存为模板</button>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="usage">用法用量</label>
+                        <textarea id="usage" class="form-control" rows="3" placeholder="例如：每日一剂，水煎服，分两次温服..."></textarea>
+                    </div>
+                </div>
+
+                <!-- 西药处方Tab -->
+                <div class="tab-content" id="western">
+                    <div class="form-row">
+                        <div class="form-col" style="flex: 2;">
+                            <div class="form-group">
+                                <label for="western-medicine-search">搜索西药</label>
+                                <div class="autocomplete">
+                                    <input type="text" id="western-medicine-search" class="form-control" placeholder="输入药品名称...">
+                                    <div id="western-medicine-autocomplete" class="autocomplete-items"></div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-col">
+                            <button class="btn btn-primary" style="margin-top: 24px;" id="search-western-medicine-btn"><i class="fas fa-search"></i> 搜索</button>
+                        </div>
+                    </div>
+
+                    <div class="table-container">
+                        <table id="western-medicine-table">
+                            <thead>
+                                <tr>
+                                    <th>药品名称</th>
+                                    <th>规格</th>
+                                    <th>用法</th>
+                                    <th>用量</th>
+                                    <th>天数</th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="western-medicine-body">
+                                <!-- 动态生成的药品行将在这里显示 -->
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div style="margin: 16px 0;">
+                        <button class="btn btn-primary" id="add-western-medicine-btn"><i class="fas fa-plus"></i> 添加药品</button>
+                    </div>
+                </div>
+
+                <div class="btn-group" style="margin-top: 20px;">
+                    <button class="btn btn-default"><i class="fas fa-save"></i> 暂存</button>
+                        <button class="btn btn-primary"><i class="fas fa-check"></i> 开具处方</button>
+                        <button class="btn btn-success"><i class="fas fa-file-word"></i> 导出Word</button>
+                        <button class="btn btn-warning"><i class="fas fa-print"></i> 打印</button>
+                    </div>
+                </div>
+            </div>
+
+            <script>
+                // 从URL获取参数
+                function getUrlParams() {
+                    const params = {};
+                    const url = window.location.href;
+                    const paramString = url.split('?')[1];
+                    if (paramString) {
+                        paramString.split('&').forEach(param => {
+                            const [key, value] = param.split('=');
+                            params[decodeURIComponent(key)] = decodeURIComponent(value);
+                        });
+                    }
+                    return params;
+                }
+
+                // 页面加载完成后执行
+                document.addEventListener('DOMContentLoaded', function() {
+                    // 获取URL参数
+                    const params = getUrlParams();
+                    const recordId = params.recordId;
+
+                    // 如果存在病历ID参数，则更新患者ID
+                    if (recordId) {
+                        document.getElementById('patient-id').value = recordId;
+                        // 模拟根据病历ID加载患者信息
+                        loadPatientInfoByRecordId(recordId);
+                    }
+
+                    // 模拟加载患者信息
+                    function loadPatientInfoByRecordId(recordId) {
+                        // 在实际应用中，这里会发送AJAX请求到服务器获取患者信息
+                        // 这里我们使用setTimeout模拟异步请求
+                        setTimeout(function() {
+                            // 模拟患者数据
+                            const patientData = {
+                                name: '张三',
+                                age: '35岁',
+                                gender: '男',
+                                phone: '13800138000',
+                                address: '北京市海淀区',
+                                diagnosis: '上呼吸道感染',
+                                symptoms: '发热、咳嗽、咽痛2天，体温38.5℃，咽部红肿，扁桃体Ⅰ度肿大。'
+                            };
+
+                            // 更新患者信息
+                            document.getElementById('patient-name').value = patientData.name;
+                            document.getElementById('patient-age').value = patientData.age;
+                            document.getElementById('patient-gender').value = patientData.gender;
+                            document.getElementById('patient-phone').value = patientData.phone;
+                            document.getElementById('patient-address').value = patientData.address;
+                            document.getElementById('diagnosis').value = patientData.diagnosis;
+                            document.getElementById('symptoms').value = patientData.symptoms;
+                        }, 500);
+                    }
+
+                    // 加载方剂参考数据
+                    function loadFormulaReference() {
+                        // 从本地JSON文件加载方剂数据
+                        fetch('formula_reference.json')
+                            .then(response => response.json())
+                            .then(data => {
+                                window.formulaData = data;
+                                console.log('方剂参考数据加载成功');
+                            })
+                            .catch(error => {
+                                console.error('加载方剂参考数据失败:', error);
+                                alert('加载方剂参考数据失败，请确保formula_reference.json文件存在');
+                            });
+                    }
+
+                    // 初始化自动补全功能
+                    function initAutocomplete() {
+                        const formulaInput = document.getElementById('formula-name');
+                        const formulaAutocomplete = document.getElementById('formula-autocomplete');
+
+                        formulaInput.addEventListener('input', function() {
+                            const value = this.value.toLowerCase();
+                            formulaAutocomplete.innerHTML = '';
+
+                            if (value && window.formulaData) {
+                                const matches = window.formulaData.filter(formula =>
+                                    formula.name.toLowerCase().includes(value)
+                                );
+
+                                if (matches.length > 0) {
+                                    formulaAutocomplete.classList.add('active');
+                                    matches.forEach(formula => {
+                                        const item = document.createElement('div');
+                                        item.textContent = formula.name + ' - ' + formula.source;
+                                        item.addEventListener('click', function() {
+                                            formulaInput.value = formula.name;
+                                            formulaAutocomplete.classList.remove('active');
+                                            // 填充方剂药材
+                                            fillFormulaHerbs(formula);
+                                        });
+                                        formulaAutocomplete.appendChild(item);
+                                    });
+                                } else {
+                                    formulaAutocomplete.classList.remove('active');
+                                }
+                            } else {
+                                formulaAutocomplete.classList.remove('active');
+                            }
+                        });
+
+                        // 点击页面其他地方关闭自动补全
+                        document.addEventListener('click', function(event) {
+                            if (!event.target.matches('#formula-name')) {
+                                formulaAutocomplete.classList.remove('active');
+                            }
+                        });
+                    }
+
+                    // 填充方剂药材
+                    function fillFormulaHerbs(formula) {
+                        const tableBody = document.getElementById('chinese-medicine-body');
+                        tableBody.innerHTML = '';
+
+                        formula.composition.forEach(herb => {
+                            const row = document.createElement('tr');
+                            row.innerHTML = `
+                                <td>
+                                    <div class="tooltip">
+                                        ${herb.herb}
+                                        <span class="tooltip-text">
+                                            <strong>性味归经：</strong> ${getHerbProperty(herb.herb)}<br>
+                                            <strong>功效：</strong> ${getHerbEffect(herb.herb)}
+                                        </span>
+                                    </div>
+                                </td>
+                                <td><input type="number" value="${herb.dosage}" min="0.1" step="0.1" class="dosage-input"></td>
+                                <td class="total-dosage">${herb.dosage * document.getElementById('dose-count').value}</td>
+                                <td><button class="btn btn-danger btn-sm delete-herb"><i class="fas fa-trash"></i></button></td>
+                            `;
+                            tableBody.appendChild(row);
+                        });
+
+                        // 添加删除按钮事件
+                        document.querySelectorAll('.delete-herb').forEach(button => {
+                            button.addEventListener('click', function() {
+                                this.closest('tr').remove();
+                                updateTotalDosages();
+                            });
+                        });
+
+                        // 添加剂量输入事件
+                        document.querySelectorAll('.dosage-input').forEach(input => {
+                            input.addEventListener('input', updateTotalDosages);
+                        });
+
+                        // 更新用法用量
+                        document.getElementById('usage').value = `每日一剂，水煎服，分两次温服。`;
+                    }
+
+                    // 更新总剂量
+                    function updateTotalDosages() {
+                        const doseCount = document.getElementById('dose-count').value;
+                        document.querySelectorAll('.dosage-input').forEach((input, index) => {
+                            const row = input.closest('tr');
+                            const totalDosage = parseFloat(input.value) * doseCount;
+                            row.querySelector('.total-dosage').textContent = totalDosage;
+                        });
+                    }
+
+                    // 模拟获取药材属性
+                    function getHerbProperty(herbName) {
+                        const properties = {
+                            '桂枝': '辛、甘，温。归心、肺、膀胱经。',
+                            '白芍': '苦、酸，微寒。归肝、脾经。',
+                            '甘草': '甘，平。归心、肺、脾、胃经。',
+                            '生姜': '辛，温。归肺、脾、胃经。',
+                            '大枣': '甘，温。归脾、胃经。',
+                            '熟地黄': '甘，微温。归肝、肾经。',
+                            '当归': '甘、辛，温。归肝、心、脾经。',
+                            '川芎': '辛，温。归肝、胆、心包经。'
+                        };
+                        return properties[herbName] || '暂无数据';
+                    }
+
+                    // 模拟获取药材功效
+                    function getHerbEffect(herbName) {
+                        const effects = {
+                            '桂枝': '发汗解肌，温通经脉，助阳化气，平冲降气。',
+                            '白芍': '养血调经，敛阴止汗，柔肝止痛，平抑肝阳。',
+                            '甘草': '补脾益气，清热解毒，祛痰止咳，缓急止痛，调和诸药。',
+                            '生姜': '解表散寒，温中止呕，化痰止咳，解鱼蟹毒。',
+                            '大枣': '补中益气，养血安神。',
+                            '熟地黄': '补血滋阴，益精填髓。',
+                            '当归': '补血活血，调经止痛，润肠通便。',
+                            '川芎': '活血行气，祛风止痛。'
+                        };
+                        return effects[herbName] || '暂无数据';
+                    }
+
+                    // 初始化标签页切换
+                    function initTabs() {
+                        const tabs = document.querySelectorAll('.tab');
+                        tabs.forEach(tab => {
+                            tab.addEventListener('click', function() {
+                                // 移除所有标签页的active类
+                                tabs.forEach(t => t.classList.remove('active'));
+                                // 添加当前标签页的active类
+                                this.classList.add('active');
+
+                                // 隐藏所有内容区域
+                                const tabContents = document.querySelectorAll('.tab-content');
+                                tabContents.forEach(content => content.classList.remove('active'));
+
+                                // 显示对应的内容区域
+                                const tabId = this.getAttribute('data-tab');
+                                document.getElementById(tabId).classList.add('active');
+                            });
+                        });
+                    }
+
+                    // 初始化添加药材模态框
+                    function initAddHerbModal() {
+                        const addHerbBtn = document.getElementById('add-herb-btn');
+                        const addHerbModal = document.getElementById('add-herb-modal');
+                        const closeHerbModal = document.getElementById('close-herb-modal');
+
+                        addHerbBtn.addEventListener('click', function() {
+                            addHerbModal.style.display = 'flex';
+                        });
+
+                        closeHerbModal.addEventListener('click', function() {
+                            addHerbModal.style.display = 'none';
+                        });
+
+                        // 点击模态框外部关闭
+                        addHerbModal.addEventListener('click', function(event) {
+                            if (event.target === addHerbModal) {
+                                addHerbModal.style.display = 'none';
+                            }
+                        });
+                    }
+
+                    // 剂数改变时更新总剂量
+                    document.getElementById('dose-count').addEventListener('input', updateTotalDosages);
+
+                    // 初始化函数
+                    loadFormulaReference();
+                    initAutocomplete();
+                    initTabs();
+                    initAddHerbModal();
+                });
+            </script>
+                </div>
+            </div>
+
+            <!-- 添加药材模态框 -->
+            <div id="add-herb-modal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0, 0, 0, 0.5); z-index: 1000; align-items: center; justify-content: center;">
+                <div style="background-color: var(--card-bg); border-radius: 8px; box-shadow: 0 2px 12px rgba(0, 0, 0, 0.04); width: 90%; max-width: 600px; max-height: 80vh; overflow-y: auto;">
+                    <div style="padding: 16px 24px; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center;">
+                        <h3 style="font-size: 16px; font-weight: 600;">添加药材</h3>
+                        <button id="close-herb-modal" style="background: none; border: none; font-size: 20px; cursor: pointer; color: var(--text-secondary);">&times;</button>
+                    </div>
+                    <div style="padding: 24px;">
+                        <div class="form-row">
+                            <div class="form-col" style="flex: 2;">
+                                <div class="form-group">
+                                    <label for="herb-search">搜索药材</label>
+                                    <input type="text" id="herb-search" class="form-control" placeholder="输入药材名称...">
+                                </div>
+                            </div>
+                            <div class="form-col">
+                                <button class="btn btn-primary" style="margin-top: 24px;" id="search-herb-btn"><i class="fas fa-search"></i> 搜索</button>
+                            </div>
+                        </div>
+                        <div class="table-container" style="margin-top: 20px;">
+                            <table id="herb-list-table">
+                                <thead>
+                                    <tr>
+                                        <th>选择</th>
+                                        <th>药材名称</th>
+                                        <th>性味归经</th>
+                                        <th>功效</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td><input type="checkbox" name="herb" value="桂枝"></td>
+                                        <td><span class="tooltip">桂枝<span class="tooltip-text">性味：辛、甘，温。归经：膀胱经、心经、肺经。功效：发汗解肌，温通经脉，助阳化气。</span></span></td>
+                                        <td>辛、甘，温。归膀胱、心、肺经</td>
+                                        <td>发汗解肌，温通经脉，助阳化气</td>
+                                    </tr>
+                                    <tr>
+                                        <td><input type="checkbox" name="herb" value="白芍"></td>
+                                        <td><span class="tooltip">白芍<span class="tooltip-text">性味：苦、酸，微寒。归经：肝经、脾经。功效：养血调经，敛阴止汗，柔肝止痛，平抑肝阳。</span></span></td>
+                                        <td>苦、酸，微寒。归肝、脾经</td>
+                                        <td>养血调经，敛阴止汗，柔肝止痛</td>
+                                    </tr>
+                                    <tr>
+                                        <td><input type="checkbox" name="herb" value="甘草"></td>
+                                        <td><span class="tooltip">甘草<span class="tooltip-text">性味：甘，平。归经：心经、肺经、脾经、胃经。功效：补脾益气，清热解毒，祛痰止咳，缓急止痛，调和诸药。</span></span></td>
+                                        <td>甘，平。归心、肺、脾、胃经</td>
+                                        <td>补脾益气，清热解毒，祛痰止咳</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="form-row" style="margin-top: 20px;">
+                            <div class="form-col">
+                                <div class="form-group">
+                                    <label for="herb-dosage">剂量（克）</label>
+                                    <input type="number" id="herb-dosage" class="form-control" value="9" min="1">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div style="padding: 16px 24px; border-top: 1px solid var(--border-color); display: flex; justify-content: flex-end;">
+                        <button class="btn btn-default" id="cancel-add-herb" style="margin-right: 10px;">取消</button>
+                        <button class="btn btn-primary" id="confirm-add-herb">确认添加</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 添加西药模态框 -->
+            <div id="add-western-medicine-modal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0, 0, 0, 0.5); z-index: 1000; align-items: center; justify-content: center;">
+                <div style="background-color: var(--card-bg); border-radius: 8px; box-shadow: 0 2px 12px rgba(0, 0, 0, 0.04); width: 90%; max-width: 600px; max-height: 80vh; overflow-y: auto;">
+                    <div style="padding: 16px 24px; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center;">
+                        <h3 style="font-size: 16px; font-weight: 600;">添加西药</h3>
+                        <button id="close-western-medicine-modal" style="background: none; border: none; font-size: 20px; cursor: pointer; color: var(--text-secondary);">&times;</button>
+                    </div>
+                    <div style="padding: 24px;">
+                        <div class="form-row">
+                            <div class="form-col" style="flex: 2;">
+                                <div class="form-group">
+                                    <label for="western-medicine-modal-search">搜索西药</label>
+                                    <input type="text" id="western-medicine-modal-search" class="form-control" placeholder="输入药品名称...">
+                                </div>
+                            </div>
+                            <div class="form-col">
+                                <button class="btn btn-primary" style="margin-top: 24px;" id="search-western-medicine-modal-btn"><i class="fas fa-search"></i> 搜索</button>
+                            </div>
+                        </div>
+                        <div class="table-container" style="margin-top: 20px;">
+                            <table id="western-medicine-list-table">
+                                <thead>
+                                    <tr>
+                                        <th>选择</th>
+                                        <th>药品名称</th>
+                                        <th>规格</th>
+                                        <th>适应症</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td><input type="checkbox" name="western-medicine" value="阿莫西林胶囊"></td>
+                                        <td>阿莫西林胶囊</td>
+                                        <td>0.25g*24粒</td>
+                                        <td>用于敏感菌所致的感染</td>
+                                    </tr>
+                                    <tr>
+                                        <td><input type="checkbox" name="western-medicine" value="布洛芬缓释胶囊"></td>
+                                        <td>布洛芬缓释胶囊</td>
+                                        <td>0.3g*10粒</td>
+                                        <td>用于缓解轻至中度疼痛</td>
+                                    </tr>
+                                    <tr>
+                                        <td><input type="checkbox" name="western-medicine" value="维生素C片"></td>
+                                        <td>维生素C片</td>
+                                        <td>0.1g*60片</td>
+                                        <td>用于预防和治疗维生素C缺乏症</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="form-row" style="margin-top: 20px;">
+                            <div class="form-col">
+                                <div class="form-group">
+                                    <label for="medicine-usage">用法</label>
+                                    <select id="medicine-usage" class="form-control">
+                                        <option>口服</option>
+                                        <option>外用</option>
+                                        <option>肌注</option>
+                                        <option>静滴</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="form-col">
+                                <div class="form-group">
+                                    <label for="medicine-dosage">用量</label>
+                                    <input type="text" id="medicine-dosage" class="form-control" placeholder="例如：1片/次">
+                                </div>
+                            </div>
+                            <div class="form-col">
+                                <div class="form-group">
+                                    <label for="medicine-days">天数</label>
+                                    <input type="number" id="medicine-days" class="form-control" value="3" min="1">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div style="padding: 16px 24px; border-top: 1px solid var(--border-color); display: flex; justify-content: flex-end;">
+                        <button class="btn btn-default" id="cancel-add-western-medicine" style="margin-right: 10px;">取消</button>
+                        <button class="btn btn-primary" id="confirm-add-western-medicine">确认添加</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="medicine-list" id="medicine-list">
+                    <div class="medicine-item">
+                        <div class="medicine-info">
+                            <div class="medicine-name">阿莫西林胶囊</div>
+                            <div class="medicine-desc">规格：0.25g*24粒/盒 | 用法用量：一次1粒，一日3次，饭后服用 | 数量：1盒</div>
+                        </div>
+                        <div class="medicine-actions">
+                            <button class="btn btn-warning"><i class="fas fa-edit"></i></button>
+                            <button class="btn btn-danger"><i class="fas fa-trash-alt"></i></button>
+                        </div>
+                    </div>
+                    <div class="medicine-item">
+                        <div class="medicine-info">
+                            <div class="medicine-name">布洛芬缓释胶囊</div>
+                            <div class="medicine-desc">规格：0.3g*10粒/盒 | 用法用量：一次1粒，一日2次，必要时服用 | 数量：1盒</div>
+                        </div>
+                        <div class="medicine-actions">
+                            <button class="btn btn-warning"><i class="fas fa-edit"></i></button>
+                            <button class="btn btn-danger"><i class="fas fa-trash-alt"></i></button>
+                        </div>
+                    </div>
+                    <div class="medicine-item">
+                        <div class="medicine-info">
+                            <div class="medicine-name">感冒灵颗粒</div>
+                            <div class="medicine-desc">规格：10g*10袋/盒 | 用法用量：一次1袋，一日3次，开水冲服 | 数量：1盒</div>
+                        </div>
+                        <div class="medicine-actions">
+                            <button class="btn btn-warning"><i class="fas fa-edit"></i></button>
+                            <button class="btn btn-danger"><i class="fas fa-trash-alt"></i></button>
+                        </div>
+                    </div>
+                </div>
+                <button class="btn btn-primary add-medicine-btn"><i class="fas fa-plus"></i> 添加药品</button>
+            </div>
+
+            <div class="card">
+                <h3 class="card-title"><i class="fas fa-file-medical"></i> 处方信息</h3>
+                <div class="prescription-info">
+                    <div></div>
+                    <div class="doctor-info">
+                        <div class="doctor-name">李卫华医生</div>
+                        <div class="doctor-title">内科主治医师</div>
+                    </div>
+                </div>
+                <div class="prescription-info">
+                    <div></div>
+                    <div class="prescription-date">
+                        <div class="date-value">开具日期: 2023年10月15日</div>
+                    </div>
+                </div>
+                <div class="btn-group" style="margin-top: 30px; justify-content: flex-end;">
+                    <button class="btn btn-warning">预览处方</button>
+                    <button class="btn btn-success">保存处方</button>
+                    <button class="btn btn-primary">打印处方</button>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // 加载方剂参考数据
+        let formulaData = [];
+
+        function loadFormulaReference() {
+            fetch('formula_reference.json')
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error('Network response was not ok');
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    formulaData = data;
+                    console.log('方剂参考数据加载成功');
+                })
+                .catch(error => {
+                    console.error('加载方剂参考数据时出错:', error);
+                    // 提供默认数据，以防加载失败
+                    formulaData = [
+                        {
+                            "name": "桂枝汤",
+                            "source": "《伤寒论》",
+                            "composition": [
+                                {"herb": "桂枝", "dosage": 9, "unit": "g"},
+                                {"herb": "白芍", "dosage": 9, "unit": "g"},
+                                {"herb": "甘草", "dosage": 6, "unit": "g"},
+                                {"herb": "生姜", "dosage": 9, "unit": "g"},
+                                {"herb": "大枣", "dosage": 12, "unit": "g"}
+                            ]
+                        }
+                    ];
+                });
+        }
+
+        // 西药数据
+        const westernMedicineData = [
+            {
+                "name": "阿莫西林胶囊",
+                "specification": "0.25g*24粒",
+                "indication": "用于敏感菌所致的感染"
+            },
+            {
+                "name": "布洛芬缓释胶囊",
+                "specification": "0.3g*10粒",
+                "indication": "用于缓解轻至中度疼痛"
+            },
+            {
+                "name": "维生素C片",
+                "specification": "0.1g*60片",
+                "indication": "用于预防和治疗维生素C缺乏症"
+            },
+            {
+                "name": "感冒灵颗粒",
+                "specification": "10g*9袋",
+                "indication": "用于感冒引起的头痛、发热、鼻塞、流涕、咽痛等症状"
+            },
+            {
+                "name": "罗红霉素胶囊",
+                "specification": "0.15g*12粒",
+                "indication": "用于敏感菌所致的呼吸道感染、耳鼻喉感染、生殖器感染等"
+            }
+        ];
+
+        // 页面加载完成后执行
+        document.addEventListener('DOMContentLoaded', function() {
+            // 加载方剂参考数据
+            loadFormulaReference();
+            
+            // Tab切换功能
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.addEventListener('click', () => {
+                    // 移除所有active类
+                    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+
+                    // 给当前点击的tab添加active类
+                    tab.classList.add('active');
+                    const tabId = tab.getAttribute('data-tab');
+                    document.getElementById(tabId).classList.add('active');
+                });
+            });
+
+            // 方剂名称自动补全功能
+            const formulaInput = document.getElementById('formula-name');
+            const formulaAutocomplete = document.getElementById('formula-autocomplete');
+
+            formulaInput.addEventListener('input', function() {
+                const value = this.value.toLowerCase();
+                formulaAutocomplete.innerHTML = '';
+
+                if (value.length < 1) {
+                    formulaAutocomplete.classList.remove('active');
+                    return;
+                }
+
+                const matchedFormulas = formulaData.filter(formula =>
+                    formula.name.toLowerCase().includes(value)
+                );
+
+                if (matchedFormulas.length > 0) {
+                    formulaAutocomplete.classList.add('active');
+                    matchedFormulas.forEach(formula => {
+                        const div = document.createElement('div');
+                        div.textContent = formula.name + ' - ' + formula.source;
+                        div.addEventListener('click', () => {
+                            formulaInput.value = formula.name;
+                            formulaAutocomplete.classList.remove('active');
+                            loadFormulaComposition(formula);
+                        });
+                        formulaAutocomplete.appendChild(div);
+                    });
+                } else {
+                    formulaAutocomplete.classList.remove('active');
+                }
+            });
+
+            // 点击页面其他地方关闭自动补全
+            document.addEventListener('click', function(event) {
+                if (formulaInput && !formulaInput.contains(event.target) && !formulaAutocomplete.contains(event.target)) {
+                    formulaAutocomplete.classList.remove('active');
+                }
+            });
+
+            // 加载方剂组成
+            function loadFormulaComposition(formula) {
+                const tbody = document.getElementById('chinese-medicine-body');
+                tbody.innerHTML = '';
+
+                formula.composition.forEach(item => {
+                    addHerbToTable(item.herb, item.dosage);
+                });
+            }
+
+            // 添加药材到表格
+            function addHerbToTable(herbName, dosage) {
+                const tbody = document.getElementById('chinese-medicine-body');
+                const doseCount = document.getElementById('dose-count').value;
+                const total = dosage * doseCount;
+
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td><span class="tooltip">${herbName}<span class="tooltip-text">加载中...</span></span></td>
+                    <td><input type="number" class="form-control" value="${dosage}" onchange="updateTotal(this)"></td>
+                    <td>${total}</td>
+                    <td><button class="btn btn-danger" onclick="removeRow(this)"><i class="fas fa-trash-alt"></i></button></td>
+                `;
+                tbody.appendChild(row);
+            }
+
+            // 更新每剂总量
+            window.updateTotal = function(input) {
+                const row = input.closest('tr');
+                const doseCount = document.getElementById('dose-count').value;
+                const dosage = parseFloat(input.value);
+                const totalCell = row.querySelector('td:nth-child(3)');
+                totalCell.textContent = dosage * doseCount;
+            }
+
+            // 剂数改变时更新所有行的总量
+            document.getElementById('dose-count').addEventListener('change', function() {
+                const doseCount = this.value;
+                document.querySelectorAll('#chinese-medicine-body tr').forEach(row => {
+                    const dosageInput = row.querySelector('td:nth-child(2) input');
+                    const dosage = parseFloat(dosageInput.value);
+                    const totalCell = row.querySelector('td:nth-child(3)');
+                    totalCell.textContent = dosage * doseCount;
+                });
+            });
+
+            // 删除行
+            window.removeRow = function(button) {
+                const row = button.closest('tr');
+                row.remove();
+            }
+
+            // 添加药材模态框
+            const addHerbModal = document.getElementById('add-herb-modal');
+            const addHerbBtn = document.getElementById('add-herb-btn');
+            const closeHerbModal = document.getElementById('close-herb-modal');
+            const cancelAddHerb = document.getElementById('cancel-add-herb');
+            const confirmAddHerb = document.getElementById('confirm-add-herb');
+
+            addHerbBtn.addEventListener('click', () => {
+                addHerbModal.style.display = 'flex';
+            });
+
+            function closeModal() {
+                addHerbModal.style.display = 'none';
+            }
+
+            closeHerbModal.addEventListener('click', closeModal);
+            cancelAddHerb.addEventListener('click', closeModal);
+
+            confirmAddHerb.addEventListener('click', () => {
+                const selectedHerbs = document.querySelectorAll('input[name="herb"]:checked');
+                const dosage = document.getElementById('herb-dosage').value;
+
+                selectedHerbs.forEach(checkbox => {
+                    addHerbToTable(checkbox.value, dosage);
+                    checkbox.checked = false;
+                });
+
+                closeModal();
+            });
+
+            // 添加西药模态框
+            const addWesternMedicineModal = document.getElementById('add-western-medicine-modal');
+            const addWesternMedicineBtn = document.getElementById('add-western-medicine-btn');
+            const closeWesternMedicineModal = document.getElementById('close-western-medicine-modal');
+            const cancelAddWesternMedicine = document.getElementById('cancel-add-western-medicine');
+            const confirmAddWesternMedicine = document.getElementById('confirm-add-western-medicine');
+
+            addWesternMedicineBtn.addEventListener('click', () => {
+                addWesternMedicineModal.style.display = 'flex';
+            });
+
+            function closeWesternModal() {
+                addWesternMedicineModal.style.display = 'none';
+            }
+
+            closeWesternMedicineModal.addEventListener('click', closeWesternModal);
+            cancelAddWesternMedicine.addEventListener('click', closeWesternModal);
+
+            confirmAddWesternMedicine.addEventListener('click', () => {
+                const selectedMedicines = document.querySelectorAll('input[name="western-medicine"]:checked');
+                const usage = document.getElementById('medicine-usage').value;
+                const dosage = document.getElementById('medicine-dosage').value;
+                const days = document.getElementById('medicine-days').value;
+
+                selectedMedicines.forEach(checkbox => {
+                    // 查找药品规格
+                    const medicine = westernMedicineData.find(m => m.name === checkbox.value);
+                    const specification = medicine ? medicine.specification : '未知规格';
+
+                    addWesternMedicineToTable(checkbox.value, specification, usage, dosage, days);
+                    checkbox.checked = false;
+                });
+
+                closeWesternModal();
+            });
+
+            // 添加西药到表格
+            function addWesternMedicineToTable(medicineName, specification, usage, dosage, days) {
+                const tbody = document.getElementById('western-medicine-body');
+
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${medicineName}</td>
+                    <td>${specification}</td>
+                    <td>${usage}</td>
+                    <td>${dosage}</td>
+                    <td>${days}</td>
+                    <td><button class="btn btn-danger" onclick="removeRow(this)"><i class="fas fa-trash-alt"></i></button></td>
+                `;
+                tbody.appendChild(row);
+            }
+
+            // 保存为模板按钮事件
+            document.getElementById('save-as-template-btn').addEventListener('click', function() {
+                const formulaName = document.getElementById('formula-name').value;
+                if (!formulaName) {
+                    alert('请先输入方剂名称');
+                    return;
+                }
+
+                const rows = document.querySelectorAll('#chinese-medicine-body tr');
+                if (rows.length === 0) {
+                    alert('方剂中至少需要包含一种药材');
+                    return;
+                }
+
+                const composition = [];
+                rows.forEach(row => {
+                    const herbName = row.querySelector('td:nth-child(1)').textContent;
+                    const dosage = row.querySelector('td:nth-child(2) input').value;
+                    composition.push({ herb: herbName, dosage: parseFloat(dosage), unit: 'g' });
+                });
+
+                // 这里可以添加保存到本地存储或发送到服务器的代码
+                alert(`方剂模板 "${formulaName}" 保存成功！`);
+            });
+
+            // 简单的药品添加功能示例
+            document.querySelector('.add-medicine-btn').addEventListener('click', function() {
+                alert('打开药品选择对话框');
+                // 实际应用中，这里会打开一个药品选择模态框
+            });
+
+            // 药品编辑和删除功能示例
+            document.querySelectorAll('.medicine-actions .btn-warning').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    alert('编辑药品信息');
+                    // 实际应用中，这里会打开一个药品编辑模态框
+                });
+            });
+
+            document.querySelectorAll('.medicine-actions .btn-danger').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    if (confirm('确定要删除此药品吗？')) {
+                        this.closest('.medicine-item').remove();
+                    }
+                });
+            });
+
+});
+    </script>
+</body>
+</html>

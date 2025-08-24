@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>诊所管理系统 - 病历创建页</title>
+    <style>
+        :root {
+            --primary-color: #165DFF;
+            --primary-light: #E8F3FF;
+            --secondary-color: #0E42D2;
+            --text-color: #333333;
+            --text-secondary: #666666;
+            --text-light: #999999;
+            --bg-color: #F2F3F5;
+            --card-bg: #FFFFFF;
+            --border-color: #E5E6EB;
+            --success-color: #00B42A;
+            --warning-color: #FF7D00;
+            --danger-color: #F53F3F;
+            --shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            --border-radius: 8px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            line-height: 1.6;
+        }
+
+        .container {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* 侧边栏 */
+        .sidebar {
+            width: 240px;
+            background-color: var(--card-bg);
+            box-shadow: var(--shadow);
+            padding: 24px 0;
+            position: fixed;
+            height: 100vh;
+            overflow-y: auto;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0 24px 24px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .logo-icon {
+            width: 40px;
+            height: 40px;
+            background-color: var(--primary-color);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 18px;
+            margin-right: 12px;
+        }
+
+        .logo-text {
+            font-size: 18px;
+            font-weight: bold;
+            color: var(--primary-color);
+        }
+
+        .menu {
+            margin-top: 24px;
+        }
+
+        .menu-item {
+            display: flex;
+            align-items: center;
+            padding: 12px 24px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            color: var(--text-secondary);
+        }
+
+        .menu-item.active {
+            background-color: var(--primary-light);
+            color: var(--primary-color);
+        }
+
+        .menu-item:hover:not(.active) {
+            background-color: var(--bg-color);
+        }
+
+        .menu-icon {
+            width: 20px;
+            height: 20px;
+            margin-right: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* 主内容区 */
+        .main-content {
+            flex: 1;
+            margin-left: 240px;
+            padding: 24px;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+        }
+
+        .page-title {
+            font-size: 24px;
+            font-weight: bold;
+            color: var(--text-color);
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+        }
+
+        .avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background-color: var(--primary-light);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--primary-color);
+            font-weight: bold;
+            margin-left: 12px;
+        }
+
+        /* 卡片 */
+        .card {
+            background-color: var(--card-bg);
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow);
+            padding: 24px;
+            margin-bottom: 24px;
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .card-title {
+            font-size: 18px;
+            font-weight: bold;
+            color: var(--text-color);
+        }
+
+        /* 表单样式 */
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-row {
+            display: flex;
+            margin-bottom: 20px;
+            gap: 20px;
+        }
+
+        .form-col {
+            flex: 1;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: var(--text-color);
+        }
+
+        input,
+        select,
+        textarea {
+            width: 100%;
+            padding: 12px 16px;
+            border: 1px solid var(--border-color);
+            border-radius: var(--border-radius);
+            font-size: 14px;
+            transition: border-color 0.2s;
+        }
+
+        input:focus,
+        select:focus,
+        textarea:focus {
+            outline: none;
+            border-color: var(--primary-color);
+        }
+
+        textarea {
+            min-height: 120px;
+            resize: vertical;
+        }
+
+        /* 按钮样式 */
+        .btn {
+            padding: 12px 24px;
+            border-radius: var(--border-radius);
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: none;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .btn-primary {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background-color: var(--secondary-color);
+        }
+
+        .btn-outline {
+            background-color: transparent;
+            border: 1px solid var(--border-color);
+            color: var(--text-secondary);
+        }
+
+        .btn-outline:hover {
+            border-color: var(--primary-color);
+            color: var(--primary-color);
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 12px;
+        }
+
+        /* 标签样式 */
+        .tag {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .tag-primary {
+            background-color: var(--primary-light);
+            color: var(--primary-color);
+        }
+
+        /* 日期选择器 */
+        .date-picker {
+            position: relative;
+        }
+
+        .search-box {
+            display: flex;
+            margin-bottom: 24px;
+        }
+
+        .search-input {
+            flex: 1;
+            padding: 12px 16px;
+            border: 1px solid var(--border-color);
+            border-radius: var(--border-radius) 0 0 var(--border-radius);
+            font-size: 14px;
+        }
+
+        .search-btn {
+            padding: 12px 24px;
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 0 var(--border-radius) var(--border-radius) 0;
+            cursor: pointer;
+        }
+
+        /* 表格样式 */
+        .table-container {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th,
+        td {
+            padding: 12px 16px;
+            text-align: left;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        th {
+            font-weight: 500;
+            color: var(--text-secondary);
+            background-color: var(--bg-color);
+        }
+
+        tbody tr:hover {
+            background-color: var(--bg-color);
+        }
+
+        /* 响应式设计 */
+        @media (max-width: 768px) {
+            .sidebar {
+                width: 64px;
+            }
+
+            .main-content {
+                margin-left: 64px;
+            }
+
+            .logo-text,
+            .menu-text {
+                display: none;
+            }
+
+            .form-row {
+                flex-direction: column;
+                gap: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 侧边栏 -->
+        <div class="sidebar">
+            <div class="logo">
+                <div class="logo-icon">C</div>
+                <div class="logo-text">诊所管理系统</div>
+            </div>
+            <div class="menu">
+                <div class="menu-item">
+                    <div class="menu-icon">📊</div>
+                    <div class="menu-text">工作台</div>
+                </div>
+                <div class="menu-item">
+                    <div class="menu-icon">👥</div>
+                    <div class="menu-text">患者管理</div>
+                </div>
+                <div class="menu-item active">
+                    <div class="menu-icon">📝</div>
+                    <div class="menu-text">病历创建</div>
+                </div>
+                <div class="menu-item">
+                    <div class="menu-icon">💊</div>
+                    <div class="menu-text">处方开具</div>
+                </div>
+                <div class="menu-item">
+                    <div class="menu-icon">🏥</div>
+                    <div class="menu-text">药品管理</div>
+                </div>
+                <div class="menu-item">
+                    <div class="menu-icon">💰</div>
+                    <div class="menu-text">收费管理</div>
+                </div>
+                <div class="menu-item">
+                    <div class="menu-icon">📊</div>
+                    <div class="menu-text">数据分析</div>
+                </div>
+                <div class="menu-item">
+                    <div class="menu-icon">⚙️</div>
+                    <div class="menu-text">系统设置</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 主内容区 -->
+        <div class="main-content">
+            <div class="header">
+                <h1 class="page-title">病历创建</h1>
+                <div class="user-info">
+                    <div class="avatar">医</div>
+                </div>
+            </div>
+
+            <!-- 患者信息卡片 -->
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">患者基本信息</h2>
+                </div>
+                <div class="form-row">
+                    <div class="form-col">
+                        <div class="form-group">
+                            <label for="patient-name">患者姓名</label>
+                            <input type="text" id="patient-name" placeholder="请输入患者姓名">
+                        </div>
+                    </div>
+                    <div class="form-col">
+                        <div class="form-group">
+                            <label for="patient-id">患者ID</label>
+                            <input type="text" id="patient-id" placeholder="自动生成">
+                        </div>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-col">
+                        <div class="form-group">
+                            <label for="patient-gender">性别</label>
+                            <select id="patient-gender">
+                                <option value="male">男</option>
+                                <option value="female">女</option>
+                                <option value="other">其他</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-col">
+                        <div class="form-group">
+                            <label for="patient-age">年龄</label>
+                            <input type="number" id="patient-age" placeholder="请输入年龄">
+                        </div>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-col">
+                        <div class="form-group">
+                            <label for="patient-phone">联系电话</label>
+                            <input type="tel" id="patient-phone" placeholder="请输入联系电话">
+                        </div>
+                    </div>
+                    <div class="form-col">
+                        <div class="form-group">
+                            <label for="patient-address">地址</label>
+                            <input type="text" id="patient-address" placeholder="请输入地址">
+                        </div>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-col">
+                        <div class="form-group">
+                            <label for="patient-allergy">过敏史</label>
+                            <input type="text" id="patient-allergy" placeholder="请输入过敏史，如无请填写无">
+                        </div>
+                    </div>
+                    <div class="form-col">
+                        <div class="form-group">
+                            <label for="patient-medical-history">既往病史</label>
+                            <input type="text" id="patient-medical-history" placeholder="请输入既往病史，如无请填写无">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 病历信息卡片 -->
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">病历信息</h2>
+                </div>
+                <div class="form-row">
+                    <div class="form-col">
+                        <div class="form-group">
+                            <label for="visit-date">就诊日期</label>
+                            <input type="date" id="visit-date">
+                        </div>
+                    </div>
+                    <div class="form-col">
+                        <div class="form-group">
+                            <label for="department">就诊科室</label>
+                            <select id="department">
+                                <option value="general">全科</option>
+                                <option value="internal">内科</option>
+                                <option value="surgery">外科</option>
+                                <option value="pediatrics">儿科</option>
+                                <option value="obstetrics">妇产科</option>
+                                <option value="dermatology">皮肤科</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-col">
+                        <div class="form-group">
+                            <label for="chief-complaint">主诉</label>
+                            <textarea id="chief-complaint" placeholder="请输入患者主要症状及持续时间"></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label for="present-illness">现病史</label>
+                            <textarea id="present-illness" placeholder="请输入患者现病史"></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label for="past-history">既往史</label>
+                            <textarea id="past-history" placeholder="请输入患者既往史"></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label for="physical-exam">体格检查</label>
+                            <textarea id="physical-exam" placeholder="请输入体格检查结果"></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label for="diagnosis">诊断</label>
+                            <textarea id="diagnosis" placeholder="请输入诊断结果"></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label for="treatment-plan">治疗计划</label>
+                            <textarea id="treatment-plan" placeholder="请输入治疗计划"></textarea>
+                        </div>
+                        <div class="btn-group" style="margin-top: 24px;">
+                            <button class="btn btn-primary" id="save-medical-record">保存病历</button>
+                            <button class="btn btn-outline" id="create-prescription">开具处方</button>
+                        </div>
+                        <script>
+                            // 模拟生成病历ID
+                            document.addEventListener('DOMContentLoaded', function() {
+                                // 生成随机病历ID
+                                const recordId = 'REC' + Math.floor(100000 + Math.random() * 900000);
+                                document.getElementById('patient-id').value = recordId;
+
+                                // 开具处方按钮点击事件
+                                document.getElementById('create-prescription').addEventListener('click', function() {
+                                    // 获取病历ID
+                                    const recordId = document.getElementById('patient-id').value;
+                                    // 跳转到处方开具页面，并传递病历ID
+                                    window.location.href = 'prescription.html?recordId=' + encodeURIComponent(recordId);
+                                });
+                            });
+                        </script>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-col">
+                        <div class="form-group">
+                            <label for="present-illness">现病史</label>
+                            <textarea id="present-illness" placeholder="请输入患者当前疾病的发生、发展、演变过程"></textarea>
+                        </div>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-col">
+                        <div class="form-group">
+                            <label for="physical-examination">体格检查</label>
+                            <textarea id="physical-examination" placeholder="请输入体格检查结果"></textarea>
+                        </div>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-col">
+                        <div class="form-group">
+                            <label for="diagnosis">诊断</label>
+                            <textarea id="diagnosis" placeholder="请输入诊断结果"></textarea>
+                        </div>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-col">
+                        <div class="form-group">
+                            <label for="treatment-plan">治疗方案</label>
+                            <textarea id="treatment-plan" placeholder="请输入治疗方案"></textarea>
+                        </div>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-col">
+                        <div class="form-group">
+                            <label for="doctor-advice">医嘱</label>
+                            <textarea id="doctor-advice" placeholder="请输入医嘱"></textarea>
+                        </div>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-col">
+                        <div class="form-group">
+                            <label for="follow-up">随访建议</label>
+                            <textarea id="follow-up" placeholder="请输入随访建议"></textarea>
+                        </div>
+                    </div>
+                </div>
+                <div class="btn-group" style="justify-content: flex-end;">
+                    <button class="btn btn-outline">保存草稿</button>
+                    <button class="btn btn-primary">提交病历</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

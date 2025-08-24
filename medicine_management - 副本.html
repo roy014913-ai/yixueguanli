@@ -1,0 +1,931 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>诊所管理系统 - 药品管理页</title>
+    <style>
+        /* 模态框样式 */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal {
+            background-color: var(--card-bg);
+            border-radius: 8px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+            width: 600px;
+            max-width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+            transform: translateY(20px);
+            transition: all 0.3s ease;
+        }
+
+        .modal-overlay.active .modal {
+            transform: translateY(0);
+        }
+
+        .modal-header {
+            padding: 16px 24px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 20px;
+            color: var(--text-secondary);
+            cursor: pointer;
+        }
+
+        .modal-body {
+            padding: 24px;
+        }
+
+        .modal-footer {
+            padding: 16px 24px;
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+        }
+
+        .info-item {
+            margin-bottom: 16px;
+        }
+
+        .info-label {
+            font-weight: 600;
+            color: var(--text-secondary);
+            margin-bottom: 4px;
+            display: block;
+        }
+
+        .info-value {
+            color: var(--text-primary);
+        }
+
+        .herb-properties {
+            background-color: rgba(22, 93, 255, 0.05);
+            padding: 16px;
+            border-radius: 4px;
+            margin-top: 16px;
+        }
+
+        .tooltip {
+            position: relative;
+            display: inline-block;
+            border-bottom: 1px dotted var(--primary-color);
+            cursor: help;
+        }
+
+        .tooltip .tooltip-text {
+            visibility: hidden;
+            width: 200px;
+            background-color: var(--text-primary);
+            color: white;
+            text-align: center;
+            border-radius: 6px;
+            padding: 8px;
+            position: absolute;
+            z-index: 1;
+            bottom: 125%;
+            left: 50%;
+            margin-left: -100px;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .tooltip:hover .tooltip-text {
+            visibility: visible;
+            opacity: 1;
+        }
+        :root {
+            --primary-color: #165DFF;
+            --bg-color: #F2F3F5;
+            --card-bg: #FFFFFF;
+            --text-primary: #1D2129;
+            --text-secondary: #4E5969;
+            --border-color: #E5E6EB;
+            --success-color: #00B42A;
+            --warning-color: #FF7D00;
+            --danger-color: #F53F3F;
+            --font-main: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: var(--font-main);
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            line-height: 1.6;
+        }
+
+        .container {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* 侧边栏样式 */
+        .sidebar {
+            width: 240px;
+            background-color: var(--card-bg);
+            border-right: 1px solid var(--border-color);
+            padding: 20px 0;
+            transition: all 0.3s ease;
+        }
+
+        .sidebar-logo {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0 20px 20px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .sidebar-logo img {
+            height: 40px;
+            margin-right: 10px;
+        }
+
+        .sidebar-logo h1 {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--primary-color);
+        }
+
+        .sidebar-menu {
+            margin-top: 20px;
+        }
+
+        .menu-item {
+            padding: 12px 20px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            color: var(--text-secondary);
+        }
+
+        .menu-item.active {
+            background-color: rgba(22, 93, 255, 0.1);
+            color: var(--primary-color);
+            border-left: 3px solid var(--primary-color);
+        }
+
+        .menu-item:hover:not(.active) {
+            background-color: rgba(0, 0, 0, 0.02);
+        }
+
+        .menu-item i {
+            margin-right: 10px;
+            font-size: 16px;
+        }
+
+        /* 主内容区样式 */
+        .main-content {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .header-title {
+            font-size: 24px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+        }
+
+        .user-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background-color: var(--primary-color);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-left: 16px;
+            font-weight: 600;
+        }
+
+        /* 卡片样式 */
+        .card {
+            background-color: var(--card-bg);
+            border-radius: 8px;
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.04);
+            padding: 24px;
+            margin-bottom: 24px;
+        }
+
+        .card-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+        }
+
+        .card-title i {
+            margin-right: 8px;
+            color: var(--primary-color);
+        }
+
+        /* 搜索和筛选区域 */
+        .search-filter {
+            display: flex;
+            margin-bottom: 20px;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        .search-box {
+            flex: 1;
+            min-width: 200px;
+            position: relative;
+        }
+
+        .search-box input {
+            width: 100%;
+            padding: 10px 14px 10px 40px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            font-size: 14px;
+        }
+
+        .search-box i {
+            position: absolute;
+            left: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-secondary);
+        }
+
+        .filter-select {
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        .filter-select select {
+            padding: 10px 14px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            font-size: 14px;
+            background-color: white;
+        }
+
+        /* 按钮样式 */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 10px 16px;
+            border-radius: 4px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border: none;
+        }
+
+        .btn-primary {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background-color: #0E4BBF;
+        }
+
+        .btn-success {
+            background-color: var(--success-color);
+            color: white;
+        }
+
+        .btn-success:hover {
+            background-color: #008A20;
+        }
+
+        .btn-warning {
+            background-color: var(--warning-color);
+            color: white;
+        }
+
+        .btn-warning:hover {
+            background-color: #E57000;
+        }
+
+        .btn-danger {
+            background-color: var(--danger-color);
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background-color: #D03030;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 10px;
+        }
+
+        /* 表格样式 */
+        .table-container {
+            overflow-x: auto;
+            margin-bottom: 20px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th,
+        td {
+            padding: 12px 16px;
+            text-align: left;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        th {
+            background-color: rgba(0, 0, 0, 0.02);
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        tr:hover {
+            background-color: rgba(0, 0, 0, 0.01);
+        }
+
+        .table-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        /* 分页样式 */
+        .pagination {
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            margin-top: 20px;
+            gap: 8px;
+        }
+
+        .pagination-btn {
+            width: 32px;
+            height: 32px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            background-color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .pagination-btn:hover:not(.active) {
+            background-color: rgba(0, 0, 0, 0.02);
+        }
+
+        .pagination-btn.active {
+            background-color: var(--primary-color);
+            color: white;
+            border-color: var(--primary-color);
+        }
+
+        .pagination-info {
+            color: var(--text-secondary);
+            font-size: 14px;
+        }
+    </style>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="container">
+        <!-- 侧边栏 -->
+        <aside class="sidebar">
+            <div class="sidebar-logo">
+                <i class="fas fa-clinic-medical" style="font-size: 24px; color: var(--primary-color);"></i>
+                <h1>诊所管理系统</h1>
+            </div>
+            <div class="sidebar-menu">
+                <div class="menu-item">
+                    <i class="fas fa-tachometer-alt"></i>
+                    <span>工作台</span>
+                </div>
+                <div class="menu-item">
+                    <i class="fas fa-user-injured"></i>
+                    <span>患者管理</span>
+                </div>
+                <div class="menu-item">
+                    <i class="fas fa-notes-medical"></i>
+                    <span>病历管理</span>
+                </div>
+                <div class="menu-item">
+                    <i class="fas fa-prescription-bottle-alt"></i>
+                    <span>处方开具</span>
+                </div>
+                <div class="menu-item active">
+                    <i class="fas fa-pills"></i>
+                    <span>药品管理</span>
+                </div>
+                <div class="menu-item">
+                    <i class="fas fa-calendar-alt"></i>
+                    <span>预约管理</span>
+                </div>
+                <div class="menu-item">
+                    <i class="fas fa-cash-register"></i>
+                    <span>收费管理</span>
+                </div>
+                <div class="menu-item">
+                    <i class="fas fa-chart-line"></i>
+                    <span>统计分析</span>
+                </div>
+                <div class="menu-item">
+                    <i class="fas fa-cog"></i>
+                    <span>系统设置</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- 主内容区 -->
+        <main class="main-content">
+            <div class="header">
+                <h2 class="header-title">药品管理</h2>
+                <div class="user-info">
+                    <div class="user-avatar">王</div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3 class="card-title"><i class="fas fa-search"></i> 搜索和筛选</h3>
+                <div class="search-filter">
+                    <div class="search-box">
+                        <i class="fas fa-search"></i>
+                        <input type="text" placeholder="搜索药品名称、编号或生产厂家...">
+                    </div>
+                    <div class="filter-select">
+                        <select>
+                            <option value="all">所有类型</option>
+                            <option value="western">西药</option>
+                            <option value="chinese">中药</option>
+                            <option value="vitamin">维生素</option>
+                            <option value="supplement">营养补充剂</option>
+                        </select>
+                        <select>
+                            <option value="all">所有状态</option>
+                            <option value="in_stock">库存充足</option>
+                            <option value="low_stock">库存不足</option>
+                            <option value="out_of_stock">缺货</option>
+                        </select>
+                        <button class="btn btn-primary"><i class="fas fa-plus"></i> 添加药品</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3 class="card-title"><i class="fas fa-list"></i> 药品列表</h3>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>药品编号</th>
+                                <th>药品名称</th>
+                                <th>类型</th>
+                                <th>规格</th>
+                                <th>生产厂家</th>
+                                <th>有效期至</th>
+                                <th>库存数量</th>
+                                <th>状态</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>M20230001" data-id="M20230001" data-type="western</td>
+                                <td>阿莫西林胶囊</td>
+                                <td>西药</td>
+                                <td>0.25g*24粒/盒</td>
+                                <td>华北制药</td>
+                                <td>2025-05-15</td>
+                                <td>120盒</td>
+                                <td><span style="color: var(--success-color);">库存充足</span></td>
+                                <td class="table-actions">
+                                    <button class="btn btn-primary view-btn" data-id="$1" data-type="$2"><i class="fas fa-eye"></i></button>
+                                    <button class="btn btn-warning"><i class="fas fa-edit"></i></button>
+                                    <button class="btn btn-danger"><i class="fas fa-trash-alt"></i></button>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>M20230002" data-id="M20230002" data-type="western</td>
+                                <td>布洛芬缓释胶囊</td>
+                                <td>西药</td>
+                                <td>0.3g*10粒/盒</td>
+                                <td>中美史克</td>
+                                <td>2025-08-20</td>
+                                <td>85盒</td>
+                                <td><span style="color: var(--success-color);">库存充足</span></td>
+                                <td class="table-actions">
+                                    <button class="btn btn-warning"><i class="fas fa-edit"></i></button>
+                                    <button class="btn btn-danger"><i class="fas fa-trash-alt"></i></button>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>M20230003" data-id="M20230003" data-type="chinese</td>
+                                <td>感冒灵颗粒</td>
+                                <td>中药</td>
+                                <td>10g*10袋/盒</td>
+                                <td>三九药业</td>
+                                <td>2025-03-10</td>
+                                <td>56盒</td>
+                                <td><span style="color: var(--success-color);">库存充足</span></td>
+                                <td class="table-actions">
+                                    <button class="btn btn-warning"><i class="fas fa-edit"></i></button>
+                                    <button class="btn btn-danger"><i class="fas fa-trash-alt"></i></button>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>M20230004" data-id="M20230004" data-type="vitamin</td>
+                                <td>维生素C片</td>
+                                <td>维生素</td>
+                                <td>100mg*60片/瓶</td>
+                                <td>养生堂</td>
+                                <td>2026-01-05</td>
+                                <td>32瓶</td>
+                                <td><span style="color: var(--success-color);">库存充足</span></td>
+                                <td class="table-actions">
+                                    <button class="btn btn-warning"><i class="fas fa-edit"></i></button>
+                                    <button class="btn btn-danger"><i class="fas fa-trash-alt"></i></button>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>M20230005" data-id="M20230005" data-type="western</td>
+                                <td>头孢克洛胶囊</td>
+                                <td>西药</td>
+                                <td>0.25g*12粒/盒</td>
+                                <td>辉瑞制药</td>
+                                <td>2025-07-18</td>
+                                <td>15盒</td>
+                                <td><span style="color: var(--warning-color);">库存不足</span></td>
+                                <td class="table-actions">
+                                    <button class="btn btn-warning"><i class="fas fa-edit"></i></button>
+                                    <button class="btn btn-danger"><i class="fas fa-trash-alt"></i></button>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>M20230006</td>
+                                <td>云南白药气雾剂</td>
+                                <td>中药</td>
+                                <td>85g+30g/套</td>
+                                <td>云南白药</td>
+                                <td>2025-10-25</td>
+                                <td>8套</td>
+                                <td><span style="color: var(--warning-color);">库存不足</span></td>
+                                <td class="table-actions">
+                                    <button class="btn btn-warning"><i class="fas fa-edit"></i></button>
+                                    <button class="btn btn-danger"><i class="fas fa-trash-alt"></i></button>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>M20230007</td>
+                                <td>葡萄糖酸锌口服液</td>
+                                <td>营养补充剂</td>
+                                <td>10ml*10支/盒</td>
+                                <td>三精制药</td>
+                                <td>2025-06-30</td>
+                                <td>0盒</td>
+                                <td><span style="color: var(--danger-color);">缺货</span></td>
+                                <td class="table-actions">
+                                    <button class="btn btn-warning"><i class="fas fa-edit"></i></button>
+                                    <button class="btn btn-danger"><i class="fas fa-trash-alt"></i></button>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>M20230008</td>
+                                <td>阿莫西林克拉维酸钾片</td>
+                                <td>西药</td>
+                                <td>0.375g*10片/盒</td>
+                                <td>阿斯利康</td>
+                                <td>2025-09-12</td>
+                                <td>45盒</td>
+                                <td><span style="color: var(--success-color);">库存充足</span></td>
+                                <td class="table-actions">
+                                    <button class="btn btn-warning"><i class="fas fa-edit"></i></button>
+                                    <button class="btn btn-danger"><i class="fas fa-trash-alt"></i></button>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="pagination">
+                    <div class="pagination-info">显示 1-8 条，共 24 条</div>
+                    <div class="pagination-btn"><i class="fas fa-chevron-left"></i></div>
+                    <div class="pagination-btn active">1</div>
+                    <div class="pagination-btn">2</div>
+                    <div class="pagination-btn">3</div>
+                    <div class="pagination-btn"><i class="fas fa-chevron-right"></i></div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // 简单的表格操作功能示例
+        document.querySelectorAll('.table-actions .btn-warning').forEach(btn => {
+            btn.addEventListener('click', function() {
+                alert('编辑药品信息');
+                // 实际应用中，这里会打开一个药品编辑模态框
+            });
+        });
+
+        document.querySelectorAll('.table-actions .btn-danger').forEach(btn => {
+            btn.addEventListener('click', function() {
+                if (confirm('确定要删除此药品吗？')) {
+                    this.closest('tr').remove();
+                }
+            });
+        });
+
+        // 添加药品按钮功能
+        document.querySelector('.btn-primary').addEventListener('click', function() {
+            alert('打开添加药品对话框');
+            // 实际应用中，这里会打开一个添加药品模态框
+        });
+
+        // 分页按钮功能
+        document.querySelectorAll('.pagination-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                if (!this.classList.contains('active')) {
+                    document.querySelector('.pagination-btn.active').classList.remove('active');
+                    this.classList.add('active');
+                }
+            });
+        });
+    </script>
+<!-- 药品详情模态框 -->
+    <div class="modal-overlay" id="medicineModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 class="modal-title" id="modalTitle">药品详情</h3>
+                <button class="modal-close" id="modalClose">&times;</button>
+            </div>
+            <div class="modal-body" id="modalBody">
+                <!-- 药品详情内容将通过JavaScript动态填充 -->
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-primary" id="modalConfirm">确定</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 药品数据（模拟）
+        const medicineData = {
+            'M20230001': {
+                id: 'M20230001',
+                name: '阿莫西林胶囊',
+                type: 'western',
+                specification: '0.25g*24粒/盒',
+                manufacturer: '华北制药',
+                expiryDate: '2025-05-15',
+                stock: '120盒',
+                status: 'in_stock',
+                indications: '用于敏感菌（不产β内酰胺酶菌株）所致的感染，如中耳炎、鼻窦炎、咽炎、扁桃体炎等上呼吸道感染，泌尿生殖道感染，皮肤软组织感染，急性支气管炎、肺炎等下呼吸道感染，以及急性单纯性淋病。',
+                dosage: '口服。成人一次0.5g，每6～8小时1次，一日剂量不超过4g。小儿一日剂量按体重20～40mg/kg，每8小时1次；3个月以下婴儿一日剂量按体重30mg/kg，每12小时1次。',
+                sideEffects: '1. 恶心、呕吐、腹泻及假膜性肠炎等胃肠道反应。2. 皮疹、药物热和哮喘等过敏反应。3. 贫血、血小板减少、嗜酸性粒细胞增多等。4. 血清氨基转移酶可轻度增高。5. 由念珠菌或耐药菌引起的二重感染。6. 偶见兴奋、焦虑、失眠、头晕以及行为异常等中枢神经系统症状。'
+            },
+            'M20230002': {
+                id: 'M20230002',
+                name: '布洛芬缓释胶囊',
+                type: 'western',
+                specification: '0.3g*10粒/盒',
+                manufacturer: '中美史克',
+                expiryDate: '2025-08-20',
+                stock: '85盒',
+                status: 'in_stock',
+                indications: '用于缓解轻至中度疼痛如头痛、关节痛、偏头痛、牙痛、肌肉痛、神经痛、痛经。也用于普通感冒或流行性感冒引起的发热。',
+                dosage: '口服。成人，一次1粒，一日2次（早晚各一次）。',
+                sideEffects: '1. 少数病人可出现恶心、呕吐、胃烧灼感或轻度消化不良、胃肠道溃疡及出血、转氨酶升高、头痛、头晕、耳鸣、视力模糊、精神紧张、嗜睡、下肢水肿或体重骤增。2. 罕见皮疹、过敏性肾炎、膀胱炎、肾病综合征、肾乳头坏死或肾功能衰竭、支气管痉挛。'
+            },
+            'M20230003': {
+                id: 'M20230003',
+                name: '感冒灵颗粒',
+                type: 'chinese',
+                specification: '10g*10袋/盒',
+                manufacturer: '三九药业',
+                expiryDate: '2025-03-10',
+                stock: '56盒',
+                status: 'in_stock',
+                indications: '解热镇痛。用于感冒引起的头痛，发热，鼻塞，流涕，咽痛。',
+                dosage: '开水冲服，一次10克（1袋），一日3次。',
+                sideEffects: '偶见皮疹、荨麻疹、药热及粒细胞减少；可见困倦、嗜睡、口渴、虚弱感；长期大量用药会导致肝肾功能异常。',
+                nature: '本品为棕色的颗粒；味甜、微苦。',
+                meridian: '归肺、脾经。',
+                efficacy: '解热镇痛。',
+                contraindications: '严重肝肾功能不全者禁用。'
+            },
+            'M20230004': {
+                id: 'M20230004',
+                name: '维生素C片',
+                type: 'vitamin',
+                specification: '100mg*60片/瓶',
+                manufacturer: '养生堂',
+                expiryDate: '2026-01-05',
+                stock: '32瓶',
+                status: 'in_stock',
+                indications: '用于预防和治疗维生素C缺乏症，如坏血病等。',
+                dosage: '口服。用于补充维生素C：成人一日1片。用于治疗维生素C缺乏：成人一次1～2片，一日3次；儿童一日1～3片。至少服2周。',
+                sideEffects: '1. 长期服用每日2～3克可引起停药后坏血病，故宜逐渐减量停药。2. 长期应用大量维生素C可引起尿酸盐、半胱氨酸盐或草酸盐结石。3. 过量服用（每日用量1克以上）可引起腹泻、皮肤红而亮、头痛、尿频（每日用量600mg以上）、恶心呕吐、胃痉挛。'
+            },
+            'M20230005': {
+                id: 'M20230005',
+                name: '头孢克洛胶囊',
+                type: 'western',
+                specification: '0.25g*12粒/盒',
+                manufacturer: '辉瑞制药',
+                expiryDate: '2025-07-18',
+                stock: '15盒',
+                status: 'low_stock',
+                indications: '主要用于由敏感菌所致呼吸系统、泌尿系统、耳鼻喉科及皮肤、软组织感染等。',
+                dosage: '口服：成人常用量一次0.25g，一日3次。严重感染患者剂量可加倍，但一日总量不超过4g。或遵医嘱。小儿一般按体重一日20mg/kg，分3次给予，严重感染可增至40mg/kg，但一日总量不超过1g。',
+                sideEffects: '1. 胃肠道反应：软便、腹泻、胃部不适、食欲不振、恶心、呕吐、暖气等。2. 血清病样反应较其他抗生素多见，小儿尤其常见，典型症状包括皮肤反应和关节痛。3. 过敏反应：皮疹、荨麻疹、嗜酸性粒细胞增多、外阴部瘙痒等。4. 其他：血清氨基转移酶、尿素氮及肌酐轻度升高、蛋白尿、管型尿等。'
+            }
+        };
+
+        // 获取DOM元素
+        const modalOverlay = document.getElementById('medicineModal');
+        const modalClose = document.getElementById('modalClose');
+        const modalConfirm = document.getElementById('modalConfirm');
+        const modalTitle = document.getElementById('modalTitle');
+        const modalBody = document.getElementById('modalBody');
+        const viewButtons = document.querySelectorAll('.view-btn');
+
+        // 打开模态框函数
+        function openModal(medicineId) {
+            const medicine = medicineData[medicineId];
+            if (!medicine) return;
+
+            // 设置模态框标题
+            modalTitle.textContent = `${medicine.name} - 详情`;
+
+            // 构建模态框内容
+            let content = `
+                <div class="info-item">
+                    <span class="info-label">药品编号</span>
+                    <span class="info-value">${medicine.id}</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">药品名称</span>
+                    <span class="info-value">${medicine.name}</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">类型</span>
+                    <span class="info-value">${getTypeName(medicine.type)}</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">规格</span>
+                    <span class="info-value">${medicine.specification}</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">生产厂家</span>
+                    <span class="info-value">${medicine.manufacturer}</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">有效期至</span>
+                    <span class="info-value">${medicine.expiryDate}</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">库存数量</span>
+                    <span class="info-value">${medicine.stock}</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">适应症</span>
+                    <span class="info-value">${medicine.indications}</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">用法用量</span>
+                    <span class="info-value">${medicine.dosage}</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">不良反应</span>
+                    <span class="info-value">${medicine.sideEffects}</span>
+                </div>
+            `;
+
+            // 如果是中药，添加性味归经等信息
+            if (medicine.type === 'chinese') {
+                content += `
+                    <div class="herb-properties">
+                        <div class="info-item">
+                            <span class="info-label">性味</span>
+                            <span class="info-value">${medicine.nature}</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">归经</span>
+                            <span class="info-value">${medicine.meridian}</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">功效</span>
+                            <span class="info-value">${medicine.efficacy}</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">禁忌</span>
+                            <span class="info-value">${medicine.contraindications}</span>
+                        </div>
+                    </div>
+                `;
+            }
+
+            // 设置模态框内容
+            modalBody.innerHTML = content;
+
+            // 显示模态框
+            modalOverlay.classList.add('active');
+        }
+
+        // 关闭模态框函数
+        function closeModal() {
+            modalOverlay.classList.remove('active');
+        }
+
+        // 获取类型名称
+        function getTypeName(type) {
+            const typeMap = {
+                'western': '西药',
+                'chinese': '中药',
+                'vitamin': '维生素',
+                'supplement': '营养补充剂'
+            };
+            return typeMap[type] || type;
+        }
+
+        // 为查看按钮添加点击事件
+        viewButtons.forEach(button => {
+            button.addEventListener('click', () => {
+                const medicineId = button.getAttribute('data-id');
+                openModal(medicineId);
+            });
+        });
+
+        // 为关闭按钮添加点击事件
+        modalClose.addEventListener('click', closeModal);
+
+        // 为确认按钮添加点击事件
+        modalConfirm.addEventListener('click', closeModal);
+
+        // 点击模态框外部关闭模态框
+        modalOverlay.addEventListener('click', (e) => {
+            if (e.target === modalOverlay) {
+                closeModal();
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,31 @@
+{
+  "name": "clinic-management-system",
+  "version": "1.0.0",
+  "description": "离线诊所管理系统",
+  "main": "public/electron.js",
+  "scripts": {
+    "start": "electron .",
+    "setup-notion": "node notion_schema_setup.js",
+    "init-sqlite": "node scripts/init_sqlite.js",
+    "scrape-data": "node scraping_demo.js",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [
+    "诊所管理",
+    "中医药",
+    "电子病历"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "@notionhq/client": "^2.2.15",
+    "dotenv": "^16.4.5",
+    "electron": "^28.2.0",
+    "sqlite3": "^5.1.7",
+    "uuid": "^9.0.1",
+    "zustand": "^5.0.8"
+  },
+  "devDependencies": {
+    "playwright": "^1.49.0"
+  }
+}
